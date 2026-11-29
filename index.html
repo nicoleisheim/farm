@@ -4135,42 +4135,14 @@ const SOIL_PAL = {
     seedHi: '#dfb56e', seedMid: '#b88449', hollow: '#2b140d', moundDark: '#3d1e12', moundHi: '#703f23'
   }
 };
+// aufgelockerter Boden: Nicoles Design (16 × 16), jedes Feld eine eigene Mulde; gegossen dunkler
+const FIELD_ROWS = ["aaaaaaaaaaaaaaaa","aaabbbbbbbcbbaaa","aabbccccccccbbaa","acbccddddddccbba","abccddeeeeddccca","abcddeffffeddcba","abcdeffffffedcba","abcdeffffffedcba","abcdeffffffedcba","abcdeffffffedcca","accddeffffeddcca","abccddeeeeddccba","abbccddddddccbba","aabbccccccccbbaa","aaabbcbbbbbbbaaa","aaaaaaaaaaaaaaaa"], FIELD_PAL = {"a":"#bb784c","b":"#7a4f32","c":"#875737","d":"#945f3c","e":"#a06741","f":"#ae7047"};
+const FIELD_PAL_WET = Object.fromEntries(Object.entries(FIELD_PAL).map(([k, h]) => [k, '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * .62).toString(16).padStart(2, '0')).join('')]));
 function drawSoilTile(g, ox, oy, tx, ty, wet, mode, nb, wnb) {
-  const [hasN, hasS, hasW, hasE, hasNW, hasNE, hasSW, hasSE] = nb || [false, false, false, false, false, false, false, false];
-  const [wn, , ww] = wnb || [false, false, false, false];
-  const p = wet ? SOIL_PAL.wet : SOIL_PAL.dry;
+  const p = wet ? SOIL_PAL.wet : SOIL_PAL.dry, FP = wet ? FIELD_PAL_WET : FIELD_PAL;
+  const hasS = !!(nb && nb[1]);
   const px = (lx, ly, col) => { if (lx >= 0 && lx < 16 && ly >= 0 && ly < 16) R(g, ox + lx, oy + ly, 1, 1, col); };
-  for (let ly = 0; ly < 16; ly++) {
-    for (let lx = 0; lx < 16; lx++) {
-      if ((!hasN && !hasW && ((ly === 0 && lx < 2) || (ly === 1 && lx < 1))) ||
-          (!hasN && !hasE && ((ly === 0 && lx > 13) || (ly === 1 && lx > 14))) ||
-          (!hasS && !hasW && ((ly === 15 && lx < 2) || (ly === 14 && lx < 1))) ||
-          (!hasS && !hasE && ((ly === 15 && lx > 13) || (ly === 14 && lx > 14)))) continue;
-      const onTop = !hasN && (ly === 0 || (ly === 1 && ((!hasW && lx === 1) || (!hasE && lx === 14))));
-      const onBot = !hasS && (ly === 15 || (ly === 14 && ((!hasW && lx === 1) || (!hasE && lx === 14))));
-      const onLeft = !hasW && (lx === 0 || (lx === 1 && ((!hasN && ly === 1) || (!hasS && ly === 14))));
-      const onRight = !hasE && (lx === 15 || (lx === 14 && ((!hasN && ly === 1) || (!hasS && ly === 14))));
-      const inConcave = (hasN && hasW && !hasNW && lx + ly <= 1) ||
-                        (hasN && hasE && !hasNE && (15 - lx) + ly <= 1) ||
-                        (hasS && hasW && !hasSW && lx + (15 - ly) <= 1) ||
-                        (hasS && hasE && !hasSE && (15 - lx) + (15 - ly) <= 1);
-      if (onTop || onBot || onLeft || onRight || inConcave) { px(lx, ly, onBot ? p.rimDark : p.rim); continue; }
-      const nVal = hash(tx * 16 + lx, ty * 16 + ly, 11);
-      if ((!hasN && ly === 1) || (!hasS && ly === 14) || (!hasW && lx === 1) || (!hasE && lx === 14)) {
-        const col = !hasN && ly === 1 ? (nVal > 0.25 ? p.ridge : p.loam)
-                  : (!hasS && ly === 14 ? p.groove : ((ly & 3) !== 3 ? p.slope : p.groove));
-        px(lx, ly, col);
-        continue;
-      }
-      if ((hasN && wet && !wn && ly === 0) || (hasW && wet && !ww && lx === 0)) { px(lx, ly, p.slope); continue; }
-      const ry = ly & 3;
-      const col = ry === 0 ? (nVal > 0.72 ? p.ridgeHi : nVal < 0.14 ? p.loam : p.ridge)
-                : ry === 1 ? (nVal > 0.74 ? p.loamAlt : nVal < 0.12 ? p.ridge : p.loam)
-                : ry === 2 ? (nVal > 0.80 ? p.loam : nVal < 0.15 ? p.groove : p.slope)
-                : (nVal > 0.84 ? p.slope : p.groove);
-      px(lx, ly, col);
-    }
-  }
+  FIELD_ROWS.forEach((r, ly) => [...r].forEach((ch, lx) => px(lx, ly, FP[ch])));
   if (mode === 'seed') {
     for (const [sx, sy] of [[4, 4], [10, 8], [5, 12]]) {
       px(sx - 1, sy + 1, p.hollow); px(sx, sy + 1, p.hollow); px(sx + 1, sy + 1, p.hollow);
