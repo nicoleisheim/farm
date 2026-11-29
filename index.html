@@ -4135,14 +4135,14 @@ const SOIL_PAL = {
     seedHi: '#dfb56e', seedMid: '#b88449', hollow: '#2b140d', moundDark: '#3d1e12', moundHi: '#703f23'
   }
 };
-// aufgelockerter Boden: Nicoles Design (16 × 16), jedes Feld eine eigene Mulde; gegossen dunkler
-const FIELD_ROWS = ["aaaaaaaaaaaaaaaa","aaabbbbbbbcbbaaa","aabbccccccccbbaa","acbccddddddccbba","abccddeeeeddccca","abcddeffffeddcba","abcdeffffffedcba","abcdeffffffedcba","abcdeffffffedcba","abcdeffffffedcca","accddeffffeddcca","abccddeeeeddccba","abbccddddddccbba","aabbccccccccbbaa","aaabbcbbbbbbbaaa","aaaaaaaaaaaaaaaa"], FIELD_PAL = {"a":"#bb784c","b":"#7a4f32","c":"#875737","d":"#945f3c","e":"#a06741","f":"#ae7047"};
-const FIELD_PAL_WET = Object.fromEntries(Object.entries(FIELD_PAL).map(([k, h]) => [k, '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * .62).toString(16).padStart(2, '0')).join('')]));
+// aufgelockerter Boden: Nicoles Designs (16 × 16), trocken und gegossen, jedes Feld eine eigene Mulde
+const FIELD_ROWS = ["aaaaaaaaaaaaaaaa","aabcccccccdccbaa","abccddddddddccba","adcddeeeeeeddcca","acddeeffffeeddda","acdeefbbbbfeedca","acdefbbbbbbfedca","acdefbbbbbbfedca","acdefbbbbbbfedca","acdefbbbbbbfedda","addeefbbbbfeedda","acddeeffffeeddca","accddeeeeeeddcca","abccddddddddccba","aabccdcccccccbaa","aaaaaaaaaaaaaaaa"], FIELD_PAL = {"a":"#bb784c","b":"#ae7047","c":"#7a4f32","d":"#875737","e":"#945f3c","f":"#a06741"};
+const FIELD_ROWS_WET = ["aaaaaaaaaaaaaaaa","aabcccccccdccbaa","abccddddddddccba","adcddeeeeeeddcca","acddeeffffeeddda","acdeefbbbbfeedca","acdefbbbbbbfedca","acdefbbbbbbfedca","acdefbbbbbbfedca","acdefbbbbbbfedda","addeefbbbbfeedda","acddeeffffeeddca","accddeeeeeeddcca","abccddddddddccba","aabccdcccccccbaa","aaaaaaaaaaaaaaaa"], FIELD_PAL_WET = {"a":"#bb784c","b":"#935f3c","c":"#613f28","d":"#6d472d","e":"#7a4f32","f":"#875737"};
 function drawSoilTile(g, ox, oy, tx, ty, wet, mode, nb, wnb) {
   const p = wet ? SOIL_PAL.wet : SOIL_PAL.dry, FP = wet ? FIELD_PAL_WET : FIELD_PAL;
   const hasS = !!(nb && nb[1]);
   const px = (lx, ly, col) => { if (lx >= 0 && lx < 16 && ly >= 0 && ly < 16) R(g, ox + lx, oy + ly, 1, 1, col); };
-  FIELD_ROWS.forEach((r, ly) => [...r].forEach((ch, lx) => px(lx, ly, FP[ch])));
+  (wet ? FIELD_ROWS_WET : FIELD_ROWS).forEach((r, ly) => [...r].forEach((ch, lx) => { if (FP[ch]) px(lx, ly, FP[ch]); }));
   if (mode === 'seed') {
     for (const [sx, sy] of [[4, 4], [10, 8], [5, 12]]) {
       px(sx - 1, sy + 1, p.hollow); px(sx, sy + 1, p.hollow); px(sx + 1, sy + 1, p.hollow);
