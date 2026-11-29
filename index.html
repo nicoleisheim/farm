@@ -629,6 +629,7 @@ function _applyCustomIcons() {
   const keys = Object.keys(CUSTOM_ICONS);
   if (!keys.length) return;
   for (const k of keys) {
+    if (k.startsWith('spr-')) continue;   // Spielgrafiken setzt _applyCustomSprites ein
     const url = CUSTOM_ICONS[k];
     if (typeof url !== 'string' || !url.startsWith('data:image/png;base64,')) continue;
     ICONURL[k] = url;
@@ -1680,12 +1681,14 @@ const SAP_PAL_C = { '#': '#1b111b', L: '#c26ca5', M: '#9c4985', D: '#6b336f', S:
 function drawSapling(g, tx, ty, big, cherry, asIcon) {
   if (!big) {
     const ox = asIcon ? tx : tx * 16 + 3, oy = asIcon ? ty : ty * 16 - 2;
+    const ovK = (SPR_OVR || {})[cherry ? 'spr-keimling-rosa' : 'spr-keimling-gruen']; if (ovK) { g.drawImage(ovK, ox, oy + 11 - ovK.height); return; }
     const rows = cherry ? SPROUT_ROWS_C : SPROUT_ROWS_G, pal = cherry ? SPROUT_PAL_C : SPROUT_PAL_G;
     rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) R(g, ox + x, oy + y, 1, 1, pal[ch]); }));
     return;
   }
   const ox = asIcon ? tx : tx * 16 + 3, oy = asIcon ? ty : ty * 16 - 5;
   if (!asIcon) { R(g, ox + 1, oy + 12, 8, 2, 'rgba(1,0,19,.36)'); R(g, ox + 2, oy + 13, 6, 1, 'rgba(1,0,19,.36)'); }
+  const ovB = (SPR_OVR || {})[cherry ? 'spr-baeumchen-rosa' : 'spr-baeumchen-gruen']; if (ovB) { g.drawImage(ovB, ox, oy + 14 - ovB.height); return; }
   const pal = cherry ? SAP_PAL_C : SAP_PAL_G;
   SAP_ROWS.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) R(g, ox + x, oy + y, 1, 1, pal[ch]); }));
 }
@@ -2196,6 +2199,7 @@ function drawBerryBush(g, tx, ty, st) {
   const x0 = tx * 16, y0 = ty * 16;
   R(g, x0 + 2, y0 + 13, 12, 2, 'rgba(60,20,40,.18)');
   if (st.d < 2) { disc(g, x0 + 8, y0 + 10, 3, '#3f8f45'); disc(g, x0 + 7, y0 + 9, 2, '#68bb5f'); R(g, x0 + 6, y0 + 8, 1, 1, '#93d982'); return; }
+  const ovU = (SPR_OVR || {})[st.ripe ? 'spr-beeren-reif' : 'spr-beeren-leer']; if (ovU) { g.drawImage(ovU, x0 + ((16 - ovU.width) >> 1), y0 + 16 - ovU.height); return; }
   (st.ripe ? BUSH_RIPE : BUSH_EMPTY).forEach((r, y) => [...r].forEach((ch, x) => { if (BUSH_PAL[ch]) R(g, x0 + x, y0 + y, 1, 1, BUSH_PAL[ch]); }));
 }
 function drawStandAwning(g) { drawStandRows(g, 0, 13); }
@@ -2245,7 +2249,7 @@ const CROPSPR = {};
 }
 function drawCrop(g, t, v, x0, y0) {
   if (v === 0 && !CROPS[t].flower) return;
-  if (CROPSPR[t] && CROPSPR[t].full) { g.drawImage(v >= 1 ? CROPSPR[t].st[v - 1] : CROPSPR[t].seed, x0, y0); return; }
+  if (CROPSPR[t] && CROPSPR[t].full) { const c = v >= 1 ? CROPSPR[t].st[v - 1] : CROPSPR[t].seed; g.drawImage(c, x0 + ((16 - c.width) >> 1), y0 + 16 - c.height); return; }   // unten mittig, auch für größere eigene Grafiken
   if (v >= 1 && CROPSPR[t]) {   // mittig im Feld; hohe Pflanzen stehen unten im Feld und ragt nach oben
     const c = CROPSPR[t].st[v - 1], y = c.height <= 15 ? (16 - c.height) >> 1 : 15 - c.height;
     g.drawImage(c, x0 + ((16 - c.width) >> 1), y0 + y); return;
@@ -2355,7 +2359,9 @@ const sprRows = (g, A, P, x0, y0) => A.forEach((r, y) => [...r].forEach((ch, x) 
 function drawHive(g, tx, ty) {
   const x0 = tx * 16, y0 = ty * 16;
   R(g, x0 + 1, y0 + 14, 14, 2, 'rgba(60,20,40,.18)');
-  sprRows(g, HIVE_ROWS, HIVE_PAL, x0, y0 - 4);   // 16×20, Beine stehen unten im Feld
+  const ovV = (SPR_OVR || {})['spr-bienenstock'];
+  if (ovV) g.drawImage(ovV, x0 + ((16 - ovV.width) >> 1), y0 + 16 - ovV.height);
+  else sprRows(g, HIVE_ROWS, HIVE_PAL, x0, y0 - 4);   // 16×20, Beine stehen unten im Feld
 }
 icon('hive', g => sprRows(g, HIVE_ROWS.slice(0, 15).concat([HIVE_ROWS[16]]), HIVE_PAL, 0, 0));
 HONEY.forEach(id => icon(id, g => sprRows(g, JAR_ROWS, JAR_PAL[id], 0, 0)));
@@ -2481,6 +2487,7 @@ const HERB_ART = {
 function drawHerb(g, k, st, x0, by) {   // by: Unterkante der Pflanze
   if (st === 0) { R(g, x0 + 5, by - 1, 1, 1, '#c9a26a'); R(g, x0 + 8, by - 1, 1, 1, '#c9a26a'); return; }
   if (st === 1) { R(g, x0 + 6, by - 3, 1, 3, '#4f8a3a'); R(g, x0 + 4, by - 4, 2, 1, '#8fd46a'); R(g, x0 + 7, by - 4, 2, 1, '#8fd46a'); R(g, x0 + 5, by - 3, 1, 1, '#5fae4a'); R(g, x0 + 7, by - 3, 1, 1, '#5fae4a'); return; }
+  const ovH = (SPR_OVR || {})[`spr-${k}-${st}`]; if (ovH) { g.drawImage(ovH, x0 + ((12 - ovH.width) >> 1), by - ovH.height); return; }
   const A = HERB_ART[k][st - 2], P = HERB_PAL[k];
   sprRows(g, A, P, x0, by - A.length);
 }
@@ -4142,7 +4149,9 @@ function drawSoilTile(g, ox, oy, tx, ty, wet, mode, nb, wnb) {
   const p = wet ? SOIL_PAL.wet : SOIL_PAL.dry, FP = wet ? FIELD_PAL_WET : FIELD_PAL;
   const hasS = !!(nb && nb[1]);
   const px = (lx, ly, col) => { if (lx >= 0 && lx < 16 && ly >= 0 && ly < 16) R(g, ox + lx, oy + ly, 1, 1, col); };
-  (wet ? FIELD_ROWS_WET : FIELD_ROWS).forEach((r, ly) => [...r].forEach((ch, lx) => { if (FP[ch]) px(lx, ly, FP[ch]); }));
+  const ovS = (SPR_OVR || {})[wet ? 'spr-boden-nass' : 'spr-boden'];   // im Asset-Editor ersetzt
+  if (ovS) g.drawImage(ovS, ox, oy);
+  else (wet ? FIELD_ROWS_WET : FIELD_ROWS).forEach((r, ly) => [...r].forEach((ch, lx) => { if (FP[ch]) px(lx, ly, FP[ch]); }));
   if (mode === 'seed') {
     for (const [sx, sy] of [[4, 4], [10, 8], [5, 12]]) {
       px(sx - 1, sy + 1, p.hollow); px(sx, sy + 1, p.hollow); px(sx + 1, sy + 1, p.hollow);
@@ -4185,6 +4194,51 @@ function updateSoilLayer() {
   }
 }
 
+/* ---------- Spielgrafiken, die im Asset-Editor ersetzt werden können ---------- */
+// Jede Grafik hat eine ID (spr-…); eigene Versionen stehen in CUSTOM_ICONS und werden beim Start eingesetzt.
+var SPR_OVR = SPR_OVR || {};   // var: wird schon beim Zeichnen der Icons (weiter oben) abgefragt
+const _sprCanvas = (rows, pal) => { const [c, g] = mk(rows[0].length, rows.length); rows.forEach((r, y) => [...r].forEach((ch, x) => { if (pal[ch]) R(g, x, y, 1, 1, pal[ch]); })); return c; };
+const _sprClone = src => { const [c, g] = mk(src.width, src.height); g.drawImage(src, 0, 0); return c; };
+function gameSpriteDefs() {
+  const L = [], add = (id, label, cat, make, apply) => L.push({ id, label, cat, make, apply });
+  const ovr = id => c => { SPR_OVR[id] = c; };
+  add('spr-boden', 'Aufgelockerter Boden', 'Boden', () => _sprCanvas(FIELD_ROWS, FIELD_PAL), ovr('spr-boden'));
+  add('spr-boden-nass', 'Aufgelockerter Boden (nass)', 'Boden', () => _sprCanvas(FIELD_ROWS_WET, FIELD_PAL_WET), ovr('spr-boden-nass'));
+  const stageName = (i, n) => i === n - 1 ? 'reif' : `Wachstum ${i + 1}`;
+  for (const t of Object.keys(CROPS)) {
+    const C0 = CROPSPR[t]; if (!C0 || !C0.full) continue;
+    const nm = CROPS[t].name, cat = CROPS[t].flower ? 'Blumen' : 'Gemüse';
+    if (CROPS[t].flower) add(`spr-${t}-saat`, `${nm}: Saat`, cat, () => _sprClone(C0.seed), c => { CROPSPR[t].seed = c; });   // Gemüse-Saat zeigt der Boden selbst
+    C0.st.forEach((_, i) => add(`spr-${t}-${i + 1}`, `${nm}: ${stageName(i, C0.st.length)}`, cat, () => _sprClone(C0.st[i]), c => { CROPSPR[t].st[i] = c; }));
+  }
+  for (const k of Object.keys(HERB_ART)) {
+    const nm = ITEM[k] ? ITEM[k].name : k;
+    add(`spr-${k}-2`, `${nm}: jung`, 'Kräuter', () => _sprCanvas(HERB_ART[k][0], HERB_PAL[k]), ovr(`spr-${k}-2`));
+    add(`spr-${k}-3`, `${nm}: reif`, 'Kräuter', () => _sprCanvas(HERB_ART[k][1], HERB_PAL[k]), ovr(`spr-${k}-3`));
+  }
+  add('spr-keimling-gruen', 'Baumsetzling: Keimling', 'Bäume & Sträucher', () => _sprCanvas(SPROUT_ROWS_G, SPROUT_PAL_G), ovr('spr-keimling-gruen'));
+  add('spr-baeumchen-gruen', 'Baumsetzling: junges Bäumchen', 'Bäume & Sträucher', () => _sprCanvas(SAP_ROWS, SAP_PAL_G), ovr('spr-baeumchen-gruen'));
+  add('spr-keimling-rosa', 'Kirschbaum-Setzling: Keimling', 'Bäume & Sträucher', () => _sprCanvas(SPROUT_ROWS_C, SPROUT_PAL_C), ovr('spr-keimling-rosa'));
+  add('spr-baeumchen-rosa', 'Kirschbaum-Setzling: junges Bäumchen', 'Bäume & Sträucher', () => _sprCanvas(SAP_ROWS, SAP_PAL_C), ovr('spr-baeumchen-rosa'));
+  add('spr-beeren-reif', 'Beerenstrauch mit Beeren', 'Bäume & Sträucher', () => _sprCanvas(BUSH_RIPE, BUSH_PAL), ovr('spr-beeren-reif'));
+  add('spr-beeren-leer', 'Beerenstrauch ohne Beeren', 'Bäume & Sträucher', () => _sprCanvas(BUSH_EMPTY, BUSH_PAL), ovr('spr-beeren-leer'));
+  add('spr-bienenstock', 'Bienenstock', 'Hof', () => _sprCanvas(HIVE_ROWS, HIVE_PAL), ovr('spr-bienenstock'));
+  return L;
+}
+function _applyCustomSprites() {
+  if (typeof CUSTOM_ICONS !== 'object' || !CUSTOM_ICONS) return;
+  let left = 0;
+  const done = () => { if (--left > 0) return; try { soilSig = ''; rebuildTrees(); } catch (e) {} };
+  for (const d of gameSpriteDefs()) {
+    const url = CUSTOM_ICONS[d.id];
+    if (typeof url !== 'string' || !url.startsWith('data:image/png;base64,')) continue;
+    left++;
+    const im = new Image();
+    im.onload = () => { const [c, g] = mk(im.naturalWidth, im.naturalHeight); g.drawImage(im, 0, 0); d.apply(c); done(); };
+    im.onerror = done;
+    im.src = url;
+  }
+}
 /* ---------- Bienen ---------- */
 const HIVE_MAX = 3, HIVE_PRICE = 400;
 const hiveCount = () => Object.values(TREES).filter(t => t.s === 'hive').length + cnt('hive');
@@ -4711,11 +4765,13 @@ if (location.search.includes('editor=1')) {
       home: _solidGrid(MAP_H, TROWS, TCOLS),
     },
     defaultIcons: { ...ICONURL },
+    defaultSprites: (typeof gameSpriteDefs === 'function' ? gameSpriteDefs() : []).map(d => { const c = d.make(); return { id: d.id, label: d.label, cat: d.cat, w: c.width, h: c.height, url: c.toDataURL('image/png') }; }),
   };
   try { window.parent.postMessage({ type: 'sonnenhof-maps-ready' }, '*'); } catch (e) {}
   return;
 }
 _applyCustomIcons();
+if (typeof _applyCustomSprites === 'function') _applyCustomSprites();
 if (CUSTOM_FARM && CUSTOM_FARM.rebuildMode) {
   _syncCustomFarmActors();
   if (LOC === 'farm' && !free(S.px, S.py)) {
